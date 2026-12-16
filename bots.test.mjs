@@ -300,18 +300,22 @@ test('реплики без спроса: Изуна втрое чаще ост�
   assert.deepEqual(by, ['tobirama', 'izuna', 'izuna', 'izuna', 'kurama'])
 })
 
-test('Изуна упомянул Тобираму — тот отзывается с шансом 40%', async t => {
-  const go = async (text, roll) => {
+test('Изуна и Тобирама отзываются на упоминания друг друга с шансом 40%', async t => {
+  const go = async (text, roll, [a, b] = [I, T]) => {
     const { make, room, sent, asked } = setup(t, [say(text), say('Я всё слышу.')], { random: () => roll })
-    make(T)
-    make(I).handle(msg(1, 'Изуна, как дела?'))
+    make(b)
+    make(a).handle(msg(1, a === I ? 'Изуна, как дела?' : 'Тора, как дела?'))
     await room.idle()
-    if (sent.length > 1) assert.match(input(asked[1]), /Изуна упомянул тебя/)
+    if (sent.length > 1) assert.match(input(asked[1]), /Тебя упомянули/)
     return sent.map(x => x.by).join()
   }
   for (const x of ['Спроси у Тобирамы.', 'Опять эта Тора ворчит', 'Такой дурак, Сенджу!']) {
     assert.equal(await go(x, 0.39), 'izuna,tobirama', x)
     assert.equal(await go(x, 0.41), 'izuna', x)
+  }
+  for (const x of ['Спроси у Изуны.', 'Упрямый Учиха.']) {
+    assert.equal(await go(x, 0.39, [T, I]), 'tobirama,izuna', x)
+    assert.equal(await go(x, 0.41, [T, I]), 'tobirama', x)
   }
   for (const x of ['Повтори, который час.', 'Торт в холодильнике.', 'Второй вариант лучше.']) assert.equal(await go(x, 0.39), 'izuna', x)
 })

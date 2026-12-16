@@ -6,8 +6,11 @@ const RUN = 4 // столько реплик ботов подряд без лю
 const CHANCE = 0.2 // вероятность реплики на сообщение, которое никому из ботов не адресовано
 const GAP = 15 * 60_000 // между такими репликами
 const WEIGHT = { izuna: 3 } // болтливее остальных во столько раз, у прочих 1
-const MENTION = 0.4 // вероятность, что Тобирама отзовётся, когда Изуна его упомянул, но не обратился
-const TORA = /(?<!\p{L})(?:тобирам\p{L}*|тор(?:[аыуе]|ой)|сенджу)(?!\p{L})/iu
+const MENTION = 0.4 // вероятность, что Тобирама или Изуна отзовётся, когда второй его упомянул, но не обратился
+const PAIR = { // кто упомянул: кто отзывается и на какие слова
+  izuna: ['tobirama', /(?<!\p{L})(?:тобирам\p{L}*|тор(?:[аыуе]|ой)|сенджу)(?!\p{L})/iu],
+  tobirama: ['izuna', /(?<!\p{L})(?:изун\p{L}*|учих(?:[аиуе]|ой))(?!\p{L})/iu],
+}
 const FRESH = 10 * 60_000 // на старое (компьютер спал) без спроса не отвечаем
 
 export function createRoom({ ids, file, log = () => {}, random = Math.random, now = Date.now, pause = ms => new Promise(r => setTimeout(r, ms)) }) {
@@ -71,8 +74,9 @@ export function createRoom({ ids, file, log = () => {}, random = Math.random, no
       const to = bots.filter(b => b.id !== m.from.id && called(b, m))
       talk(to, m)
       if (to.length) return
-      const tora = by === 'izuna' && TORA.test(m.text) && run() <= RUN && bots.find(b => b.name === 'tobirama')
-      if (tora && random() < MENTION) start(pause(3000 + random() * 7000).then(() => run() <= RUN && tora.reply(m, null, 'mention')))
+      const [name, words] = PAIR[by] ?? []
+      const other = words?.test(m.text) && run() <= RUN && bots.find(b => b.name === name)
+      if (other && random() < MENTION) start(pause(3000 + random() * 7000).then(() => run() <= RUN && other.reply(m, null, 'mention')))
       else maybe(m)
     },
     idle: async () => { while (jobs.size) await Promise.all(jobs) }, // для тестов
