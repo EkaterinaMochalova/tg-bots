@@ -300,6 +300,22 @@ test('реплики без спроса: Изуна втрое чаще ост�
   assert.deepEqual(by, ['tobirama', 'izuna', 'izuna', 'izuna', 'kurama'])
 })
 
+test('Изуна упомянул Тобираму — тот отзывается с шансом 40%', async t => {
+  const go = async (text, roll) => {
+    const { make, room, sent, asked } = setup(t, [say(text), say('Я всё слышу.')], { random: () => roll })
+    make(T)
+    make(I).handle(msg(1, 'Изуна, как дела?'))
+    await room.idle()
+    if (sent.length > 1) assert.match(input(asked[1]), /Изуна упомянул тебя/)
+    return sent.map(x => x.by).join()
+  }
+  for (const x of ['Спроси у Тобирамы.', 'Опять эта Тора ворчит', 'Такой дурак, Сенджу!']) {
+    assert.equal(await go(x, 0.39), 'izuna,tobirama', x)
+    assert.equal(await go(x, 0.41), 'izuna', x)
+  }
+  for (const x of ['Повтори, который час.', 'Торт в холодильнике.', 'Второй вариант лучше.']) assert.equal(await go(x, 0.39), 'izuna', x)
+})
+
 test('Курама: вопрос чата → группа → ответ в чат; обращение → входящие', async t => {
   const { make, room, sent, dir, asked } = setup(t, [call('inbox_add', { kind: 'bug' }), say('Записал. И нечего кричать.'), say('Тц. Сплю.')])
   const mod = await loadMod()
