@@ -1,0 +1,15 @@
+{
+  "openaiKey": "",
+  "model": "gpt-6-luna",
+  "dm": [
+    "me"
+  ],
+  "bots": {
+    "tobirama": {
+      "token": ""
+    },
+    "izuna": {
+      "token": ""
+    }
+  }
+}
