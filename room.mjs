@@ -3,9 +3,10 @@ import { called, namedKeys, PEOPLE, readJson, textOf, whoIs, writeJson } from '.
 
 const LOG = 40 // столько последних сообщений помним и показываем модели
 const RUN = 4 // столько реплик ботов подряд без людей, потом тишина
-const CHANCE = 0.12 // вероятность реплики на сообщение, которое никому из ботов не адресовано
-const GAP = 30 * 60_000 // между такими репликами
-const DAILY = 10 // и не больше за день
+const CHANCE = 0.2 // вероятность реплики на сообщение, которое никому из ботов не адресовано
+const GAP = 15 * 60_000 // между такими репликами
+const DAILY = 20 // и не больше за день
+const WEIGHT = { izuna: 3 } // болтливее остальных во столько раз, у прочих 1
 const FRESH = 10 * 60_000 // на старое (компьютер спал) без спроса не отвечаем
 const msk = t => new Date(t + 3 * 3600_000)
 
@@ -40,7 +41,7 @@ export function createRoom({ ids, file, log = () => {}, random = Math.random, no
     const day = x => msk(x).toISOString().slice(0, 10)
     st.butted = st.butted.filter(x => day(x) === day(t))
     if (st.butted.length >= DAILY || t - (st.butted.at(-1) ?? 0) < GAP || t - m.date * 1000 > FRESH || run() > RUN || random() >= CHANCE) return
-    const free = bots.filter(b => b.id && b.id !== m.from.id)
+    const free = bots.filter(b => b.id && b.id !== m.from.id).flatMap(b => Array(WEIGHT[b.name] ?? 1).fill(b))
     const b = free[Math.floor(random() * free.length)]
     if (!b) return
     st.butted.push(t) // место занимаем сразу, промолчит — вернём

@@ -285,6 +285,21 @@ test('реплики без спроса: редко, в любое время, 
   assert.equal(await go(at('не спится')), 3)
 })
 
+test('реплики без спроса: Изуна втрое чаще остальных', async t => {
+  const by = []
+  for (const pick of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+    const rolls = [0.01, pick] // шанс, выбор бота
+    const { make, room, sent } = setup(t, [say('Хм.')], { random: () => rolls.shift() ?? 0.99 })
+    const tobi = make(T)
+    make(I)
+    room.join({ name: 'kurama', id: 40, reply: async () => sent.push({ by: 'kurama' }) })
+    tobi.handle(msg(2, 'идёт снег', { date: Date.now() / 1000 }))
+    await room.idle()
+    by.push(sent[0].by)
+  }
+  assert.deepEqual(by, ['tobirama', 'izuna', 'izuna', 'izuna', 'kurama'])
+})
+
 test('Курама: вопрос чата → группа → ответ в чат; обращение → входящие', async t => {
   const { make, room, sent, dir, asked } = setup(t, [call('inbox_add', { kind: 'bug' }), say('Записал. И нечего кричать.'), say('Тц. Сплю.')])
   const mod = await loadMod()
