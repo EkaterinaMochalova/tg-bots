@@ -24,7 +24,8 @@ const NOTES_MAX = 2000
 const ASK_MAX = 10
 const SEEN_MAX = 50
 export const SPAWN_TOOL = 'mcp__ccd_session__start_session' // was spawn_task until the app renamed it (11.2026)
-const CARD_CWD = 'C:\\dev\\my-project'
+const CARD_CWD = process.env.TG_PROJECT || 'C:\\dev\\my-project' // из config.json (project); запасное значение выдумано
+const CARD_NAME = CARD_CWD.split(/[\\/]/).filter(Boolean).pop()
 const WHO = { me: 'вы', katya: 'Катя', lili: 'Лили' } as const
 const KIND = { bug: 'баг', feature: 'фича' } as const
 const NEXT = `${TG}/next.json` // the item counter: outlives inbox.json, so a number is never given twice
@@ -851,7 +852,7 @@ const readClaim = async (io: Io, n: number): Promise<CardFile | null> => {
 // The model's take/done work in the frontend project's chats only, the ones the cards open (a person at the keyboard has /inbox and /inbox-done).
 export const CARD_PROJECT = projectKey(CARD_CWD)
 export const frontendOnly = (project: string) => {
-  if (project !== CARD_PROJECT) throw new Error('Это входящие проекта my-project: из других проектов их разбирает только пользователь через /inbox')
+  if (project !== CARD_PROJECT) throw new Error(`Это входящие проекта ${CARD_NAME}: из других проектов их разбирает только пользователь через /inbox`)
 }
 
 // The one place an item leaves the inbox: into the project (`take` → taken, `idea` → ideas) or nowhere (`drop`).
@@ -987,9 +988,9 @@ function cardArgs(io: Io, i: Item): CardArgs {
     filesNote(i.files) +
     `\nПервым делом задай пользователю вопрос через AskUserQuestion: «Брать в работу?», варианты «ок» и «нет».\n` +
     `«ок»: вызови mcp__team__team_inbox_take с { n: ${i.n}, decision: "take" }, затем запусти скилл team с этой задачей и проведи её через команду по порядку скилла (ПМ → разработчик → проверка), даже если правка на пару строк: сам код не пиши; ` +
-    `после мержа MR с правками по №${i.n} в основную ветку проекта (она указана в CLAUDE.md проекта; если MR несколько, то после последнего) вызови mcp__team__team_inbox_done с { n: ${i.n} }.\n` +
+    `после мержа MR с правками по №${i.n} в основную ветку проекта (она указана в CLAUDE.md проекта; если MR несколько, то после последнего) вызови mcp__team__team_inbox_done с { n: ${i.n}, summary } — summary уйдёт автору в группу: 1–3 коротких предложения простыми словами, что теперь изменилось, и ссылка, если она есть.\n` +
     `«нет»: вызови mcp__team__team_inbox_take с { n: ${i.n}, decision: "skip" } (уйдёт в идеи); если это тест или мусор — с decision: "drop" (без записи).`
-  return { title: oneLine(`№${i.n} ${KIND[i.kind]}: ${oneLine(i.text, 50)}`, 60), initiation: 'own_initiative', background: `Входящее из Telegram-группы команды (через бота Курама) для проекта my-project. Автор: ${who}. ${oneLine(i.text, 120)}`, prompt }
+  return { title: oneLine(`№${i.n} ${KIND[i.kind]}: ${oneLine(i.text, 50)}`, 60), initiation: 'own_initiative', background: `Входящее из Telegram-группы команды (через бота Курама) для проекта ${CARD_NAME}. Автор: ${who}. ${oneLine(i.text, 120)}`, prompt }
 }
 // ponytail: own_initiative = a card the user starts; the app refuses user_asked on a turn a mod submits, and
 // a card takes no cwd, so it opens in the dealing chat's folder and the prompt sends it to CARD_CWD.
@@ -1064,7 +1065,8 @@ export async function inboxTake(io: Io, project: string, n: number, decision: st
   return `№${n} в работе, ${note ? `но ${note}` : 'на сообщение поставлена реакция 👀'}.`
 }
 
-export async function inboxDone(io: Io, project: string, n: number): Promise<string> {
+// summary: what changed, for the author; without it (the user's bare /inbox-done N) the stock phrase goes
+export async function inboxDone(io: Io, project: string, n: number, summary = ''): Promise<string> {
   needN(n)
   const f = await readIdeas(io, project)
   const same = f.taken.filter(x => x.n === n)
@@ -1076,8 +1078,9 @@ export async function inboxDone(io: Io, project: string, n: number): Promise<str
   const cfg = await settings(io)
   if (!cfg || cfg.tested !== true) return `№${n} выполнен. Автору не отвечал: Telegram не настроен.`
   try {
-    await say(io, cfg, 'Выполнили, при ближайшем мерже будет на проде', t.msgId)
-    return `№${n} выполнен, автору отправлено «Выполнили».`
+    const text = cut(summary.trim(), 1000) || 'Выполнили, при ближайшем мерже будет на проде'
+    await say(io, cfg, text, t.msgId)
+    return `№${n} выполнен, автору отправлено: «${text}»`
   } catch (err) {
     return `№${n} выполнен, но ответ автору не ушёл (${err instanceof Error ? err.message : 'ошибка'}).`
   }

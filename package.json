@@ -5,6 +5,6 @@
   "scripts": {
     "start": "node bots.mjs",
     "check": "node bots.mjs --check",
-    "test": "node --test bots.test.mjs"
+    "test": "node --test bots.test.mjs update.test.mjs"
   }
 }

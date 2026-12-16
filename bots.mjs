@@ -245,6 +245,11 @@ async function main() {
       appendFileSync(join(HERE, 'data', 'log.txt'), `${s}\n`)
     }
   }
+  // мод читает их из окружения до импорта; без них карточки входящих и ссылка дейлика идут с выдуманными значениями
+  if (cfg.project) process.env.TG_PROJECT = cfg.project
+  if (cfg.callUrl) process.env.TG_CALL_URL = cfg.callUrl
+  const unset = [!cfg.project && 'project', !cfg.callUrl && 'callUrl'].filter(Boolean)
+  if (unset.length) log(`config.json: нет ${unset.join(', ')}, дейлик и карточки входящих пойдут с выдуманными значениями (example.com, my-project)`)
   const room = createRoom({ ids, file: join(HERE, 'data', 'room.json'), log })
   const base = { key: cfg.openaiKey.trim(), model: cfg.model, ids, dm: cfg.dm, room, log }
   // токен Курамы остаётся в настройках мода: им пользуются и чаты Claude

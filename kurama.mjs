@@ -1,10 +1,10 @@
-// Курама: опрос группы, входящие, вопросы команды, дайджест и дейлик работают кодом мода /team
-// (~/.claude/mods/team/hooks), а решает и говорит модель. Трекер (опрос назначений, лента доски) — тот же код мода, но от имени Тобирамы: forTora. Файлы общие, поэтому чаты Claude получают ответы как раньше.
+// Курама: опрос группы, входящие, вопросы команды, дайджест и дейлик работают кодом мода /team из mod/hooks этого репозитория
+// (файлы состояния остаются в ~/.claude), а решает и говорит модель. Трекер (опрос назначений, лента доски) — тот же код мода, но от имени Тобирамы: forTora. Файлы общие, поэтому чаты Claude получают ответы как раньше.
 // Опрашивает тот, кто держит lock.json. Программа умерла — через 15 с опрос забирает любой открытый чат Claude.
 import { mkdirSync, openAsBlob, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { basename, dirname, join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { ask } from './ai.mjs'
 import { called, CLAUDE, readJson, writeJson } from './bots.mjs'
 import { tool, toolsFor } from './tools.mjs'
@@ -14,7 +14,7 @@ const LOCK = 'team-status/tg/lock.json'
 const MB20 = 20 * 1024 * 1024
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
-export async function loadMod(dir = join(CLAUDE, 'mods/team/hooks')) {
+export async function loadMod(dir = join(dirname(fileURLToPath(import.meta.url)), 'mod/hooks')) {
   // в моде импорты без расширения: './naruto' → './naruto.ts'
   registerHooks({ resolve: (spec, ctx, next) => next(/^\.\/[\w-]+$/.test(spec) && ctx.parentURL?.endsWith('.ts') ? `${spec}.ts` : spec, ctx) })
   const [telegram, tracker, naruto, standup] = await Promise.all(['telegram', 'tracker', 'naruto', 'standup'].map(f => import(pathToFileURL(join(dir, `${f}.ts`)).href)))

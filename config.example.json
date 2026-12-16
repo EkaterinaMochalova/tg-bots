@@ -4,6 +4,8 @@
   "dm": [
     "me"
   ],
+  "project": "C:\\dev\\example-project",
+  "callUrl": "https://example.com/call",
   "bots": {
     "tobirama": {
       "token": ""

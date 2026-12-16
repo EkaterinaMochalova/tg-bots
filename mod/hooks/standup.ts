@@ -5,7 +5,7 @@ import type { Io } from './telegram'
 // если компьютер спал, напоминание за этот день пропадает. ponytail: праздники не учитываем.
 const STATE = 'team-status/tg/standup.json'
 const MSK = 3 * 3600_000
-export const TEXT = 'Через 5 минут, в 12:15, дейлик. <a href="https://example.com/">Подключиться к звонку</a>'
+export const TEXT = `Через 5 минут, в 12:15, дейлик. <a href="${process.env.TG_CALL_URL || 'https://example.com/'}">Подключиться к звонку</a>` // ссылка из config.json (callUrl)
 
 export function due(now: number, last?: string): boolean {
   const t = new Date(now + MSK)
