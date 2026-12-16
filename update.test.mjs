@@ -127,3 +127,13 @@ test('update: прерванное после merge обновление зав�
   assert.deepEqual(s.calls.said, [[sha, true]])
   assert.equal(s.state().pending, null)
 })
+
+test('update: битый package.json — красный коммит, а не проверка каждые 5 минут', async t => {
+  const s = setup(t)
+  const before = s.head()
+  const sha = s.push(true, { files: { 'package.json': '{ oops' } })
+  await s.run()
+  await s.run()
+  assert.equal(s.head(), before)
+  assert.deepEqual(s.calls.said, [[sha, false]])
+})

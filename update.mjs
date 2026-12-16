@@ -124,8 +124,8 @@ export async function update({ dir = HERE, doRestart = restart, alive = isAlive,
     for (const k of ['PATH', 'PATHEXT', 'SystemRoot', 'ComSpec', 'TEMP', 'TMP']) if (process.env[k]) env[k] = process.env[k]
     try {
       await git('worktree', 'add', '--detach', wt, sha)
-      const args = JSON.parse(readFileSync(join(wt, 'package.json'), 'utf8')).scripts.test.split(' ').slice(1) // тот же список файлов, что в npm test
       try {
+        const args = JSON.parse(readFileSync(join(wt, 'package.json'), 'utf8')).scripts.test.split(' ').slice(1) // тот же список файлов, что в npm test
         await run(process.execPath, ['--test-isolation=none', ...args], { cwd: wt, timeout, env })
         return true
       } catch (e) {
