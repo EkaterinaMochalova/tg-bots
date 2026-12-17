@@ -16,14 +16,15 @@ const FRESH = 10 * 60_000 // на старое (компьютер спал) б�
 // на его тему. Одному боту — не чаще раза в 3 минуты. Рабочий вопрос в самом сообщении — молчим.
 const FOLLOW = { thread: 4 * 60_000, gap: 3 * 60_000, rate: { name: 0.6, thread: 0.6, topic: 0.3 } }
 const TOPIC = {
-  tobirama: /(?<!\p{L})(?:хаширам|вод[аыуеой]|техник|печат)/iu,
+  tobirama: /(?<!\p{L})(?:хаширам\p{L}*|вод(?:а|ы|е|у|ой)|техник\p{L}*|печат(?:ь|и|ью|ей|ям|ями|ях))(?!\p{L})/iu,
   izuna: /(?<!\p{L})(?:мадар|шаринган|книг|фильм|аниме|фанфик|сериал)/iu,
 }
-const WORK = /(?<!\p{L})(?:задач|срок|дедлайн|трекер|статус|созвон|дейлик|релиз|баг|ошибк|клиент|договор)|[A-Z][A-Z0-9]+-\d+/iu
+const WORK = /(?<!\p{L})(?:задач|срок|дедлайн|трекер|статус|созвон|дейлик|релиз|баг|ошибк|клиент|договор)/iu
+const KEY_RE = /[A-Z][A-Z0-9]+-\d+/ // ключ задачи — только заглавными
 const OWN = 0.35 // вместо реплики к сообщению Тобирама или Изуна иногда заговаривает со вторым, тот отвечает цепочкой (до RUN реплик)
 
-// banter: false (TG_BANTER=0) — боты говорят, только когда их зовут или упомянул второй бот
-export function createRoom({ ids, file, log = () => {}, random = Math.random, now = Date.now, pause = ms => new Promise(r => setTimeout(r, ms)), banter = process.env.TG_BANTER !== '0' }) {
+// banter: false ("banter": false в config.json) — боты говорят, только когда их зовут или упомянул второй бот
+export function createRoom({ ids, file, log = () => {}, random = Math.random, now = Date.now, pause = ms => new Promise(r => setTimeout(r, ms)), banter = true }) {
   const bots = []
   const st = readJson(file, { log: [], butted: [] }) // butted — когда вставляли реплики сами
   const jobs = new Set()
@@ -54,7 +55,7 @@ export function createRoom({ ids, file, log = () => {}, random = Math.random, no
   const follow = m => {
     const text = m.text ?? m.caption ?? ''
     const t = now()
-    if (!banter || m.forward_origin || WORK.test(text) || t - m.date * 1000 > FRESH) return false
+    if (!banter || m.forward_origin || WORK.test(text) || KEY_RE.test(text) || t - m.date * 1000 > FRESH) return false
     const prev = st.log.at(-2) // само сообщение уже в журнале
     const otherHuman = m.reply_to_message && !m.reply_to_message.from?.is_bot
     for (const b of bots.filter(b => b.id && PAIR[b.name] && !(t - (followed[b.name] ?? 0) < FOLLOW.gap))) {

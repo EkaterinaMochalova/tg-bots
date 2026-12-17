@@ -253,7 +253,7 @@ async function main() {
   if (cfg.callUrl) process.env.TG_CALL_URL = cfg.callUrl
   const unset = [!cfg.project && 'project', !cfg.callUrl && 'callUrl'].filter(Boolean)
   if (unset.length) log(`config.json: нет ${unset.join(', ')}, дейлик и карточки входящих пойдут с выдуманными значениями (example.com, my-project)`)
-  const room = createRoom({ ids, file: join(HERE, 'data', 'room.json'), log })
+  const room = createRoom({ ids, file: join(HERE, 'data', 'room.json'), log, banter: cfg.banter !== false })
   const base = { key: cfg.openaiKey.trim(), model: cfg.model, ids, dm: cfg.dm, room, log }
   // токен Курамы остаётся в настройках мода: им пользуются и чаты Claude
   const tokens = { kurama: readJson(join(CLAUDE, 'team-telegram.json')).token, tobirama: cfg.bots.tobirama.token, izuna: cfg.bots.izuna.token }
